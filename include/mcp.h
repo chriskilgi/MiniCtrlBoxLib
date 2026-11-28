@@ -166,7 +166,9 @@ class CPortExpOOPExp : public CPortExpRem {
 
         CPortExpOOPExp(uint8_t ui8MCPAddress = MCP_OOPExp_ADDRESS); // Default I2C address for the OOPExpBoard
         
+        using CPortExpRem::setLED;
         void setLED(LEDColor tLEDColor, bool boState);
+        
 };
 
 // Bitwise OR operator overload for RGBLEDColor combining LED colors
