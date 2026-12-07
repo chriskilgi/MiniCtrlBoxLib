@@ -104,6 +104,23 @@ const char* CEeprom::readBoardName() {
     return tDeviceInfo.acBoardname;
 }
 
+// Function to write the MagicNumber to EEPROM to indicate valid device info
+void CEeprom::writeEEPROMConfig() {
+    if (isPresent()) {
+        // Write the MagicNumber field to EEPROM to indicate valid device info
+        eeprom.writeBlock(offsetof(TEEPROM, ui16MagicNumber), (const uint8_t*)&tDeviceInfo.ui16MagicNumber, sizeof(TEEPROM::ui16MagicNumber)); 
+    }
+}
+
+// Function to check if the EEPROM contains valid device information by verifying the MagicNumber
+bool CEeprom::readEEPROMConfig() {
+    if (isPresent()) {
+        // Read only the MagicNumber field from EEPROM
+        eeprom.readBlock(offsetof(TEEPROM, ui16MagicNumber), (uint8_t*)&tDeviceInfo.ui16MagicNumber, sizeof(TEEPROM::ui16MagicNumber)); 
+    }
+    return (tDeviceInfo.ui16MagicNumber == MAGIC_NUMBER) ? true : false;    
+}
+
 
 bool CEeprom::writeUserData(const void* pvBuffer, uint16_t ui16Length) {
     // Write user data starting from address sizeof(TEEPROM) to avoid overwriting device info

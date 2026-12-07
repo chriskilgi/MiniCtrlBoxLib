@@ -12,14 +12,18 @@
 #define EEPROM_ADRESS_OOPEXPBOARD 0x51
 #define EEPROM_ADRESS_SWITCHLEDBOARD 0x52
 
+#define MAGIC_NUMBER 0x4243
+
 namespace nspMiniCtrlBox {
     // Struct to hold the device information that will be stored in the EEPROM
-    struct TEEPROM {   
-    uint8_t ui8ID;                    // z.B. 1
-    char acProjectname[20];           // z.B. "MiniCtrlBox"
-    char acBoardname[20];             // z.B. "Mainboard"
-    char acSWVersion[10];             // z.B. "1.0.0"
-    char acHWVersion[10];             // z.B. "3.0.1"
+    struct __attribute__((packed)) TEEPROM {   
+        uint8_t ui8ID;                    // z.B. 1
+        char acProjectname[20];           // z.B. "MiniCtrlBox"
+        char acBoardname[20];             // z.B. "Mainboard"
+        char acSWVersion[10];             // z.B. "1.0.0"
+        char acHWVersion[10];             // z.B. "3.0.1"
+
+        uint16_t ui16MagicNumber = MAGIC_NUMBER; // "BC" als Erkennungsmerkmal
     };
 
     // The CEeprom class provides methods to interact with the EEPROM connected to the Mainboard of the MiniCtrlBox project.
@@ -53,6 +57,8 @@ namespace nspMiniCtrlBox {
         const char* readSWVersion();
         const char* readProjectName();
         const char* readBoardName();
+        bool readEEPROMConfig();
+        void writeEEPROMConfig();
 
         bool writeUserData(const void* pvBuffer, uint16_t ui16Length);
         bool readUserData(const void* pvBuffer, uint16_t ui16Length);
