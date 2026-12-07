@@ -58,7 +58,7 @@ namespace nspMiniCtrlBox {
         const char* readProjectName();
         const char* readBoardName();
         bool readEEPROMConfig();
-        void writeEEPROMConfig();
+        void writeEEPROMConfig(bool boConfigured);
 
         bool writeUserData(const void* pvBuffer, uint16_t ui16Length);
         bool readUserData(const void* pvBuffer, uint16_t ui16Length);
