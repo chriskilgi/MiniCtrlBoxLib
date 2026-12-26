@@ -87,7 +87,7 @@ void MqttManager::handleMqttConnect(bool) {
     ctx.mqttConnected = true;
 
     // NEW: Standard-Subscribe
-    ctx.client.subscribe("MiniCtrlBox/Command/#", 1);
+    ctx.client.subscribe("MiniCtrlBox/Command/#", 0);
 }
 
 void MqttManager::handleMqttDisconnect(AsyncMqttClientDisconnectReason) {
