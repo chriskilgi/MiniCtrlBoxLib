@@ -32,15 +32,20 @@ void MqttManager::setupMqtt() {
     });
 
     // NEW: Message Callback
-    ctx.client.onMessage([this](char* topic, char* payload,
+    ctx.client.onMessage([this](char* acTopic, char* acPayload,
                                 AsyncMqttClientMessageProperties,
                                 size_t len, size_t, size_t) {
 
-        String t = String(topic);
-        String msg = String(payload).substring(0, len);
+        String strTopic = String(acTopic);
+
+        String strPayLoad;
+        strPayLoad.reserve(len);
+        for (size_t i = 0; i < len; i++) {
+            strPayLoad += acPayload[i];
+        }
 
         if (ctx.onMessage) {
-            ctx.onMessage(t, msg);
+            ctx.onMessage(strTopic, strPayLoad);
         }
     });
 
