@@ -2,36 +2,36 @@
 
 namespace nspMiniCtrlBox {
 
-MqttManager::MqttManager(const char* ssid, const char* password, const char* host, uint16_t port)
+CMqttManager::CMqttManager(const char* ssid, const char* password, const char* host, uint16_t port)
     : wifiSsid(ssid), wifiPassword(password), brokerHost(host), brokerPort(port) {}
 
-void MqttManager::setWifiCredentials(const char* ssid, const char* password) {
+void CMqttManager::setWifiCredentials(const char* ssid, const char* password) {
     wifiSsid = ssid;
     wifiPassword = password;
 }
 
-void MqttManager::setBroker(const char* host, uint16_t port) {
+void CMqttManager::setBroker(const char* host, uint16_t port) {
     brokerHost = host;
     brokerPort = port;
 }
 
-void MqttManager::setTxPower(wifi_power_t power) {
+void CMqttManager::setTxPower(wifi_power_t power) {
     txPower = power;
     if (wifiConnected) {
         WiFi.setTxPower(txPower); // Falls WLAN schon läuft, sofort übernehmen
     }
 }
 
-void MqttManager::setClientId(const char* clientId) {
+void CMqttManager::setClientId(const char* clientId) {
     customClientId = clientId;
 }
 
-void MqttManager::begin() {
+void CMqttManager::begin() {
     setupWifi();
     setupMqtt();
 }
 
-void MqttManager::setupWifi() {
+void CMqttManager::setupWifi() {
     WiFi.mode(WIFI_STA); // Explizit als WLAN-Client starten
     WiFi.setAutoReconnect(true);
 
@@ -48,7 +48,7 @@ void MqttManager::setupWifi() {
     WiFi.setTxPower(txPower); // Muss direkt nach WiFi.begin() aufgerufen werden
 }
 
-void MqttManager::setupMqtt() {
+void CMqttManager::setupMqtt() {
     client.onConnect([this](bool sp) {
         handleMqttConnect(sp);
     });
@@ -81,7 +81,7 @@ void MqttManager::setupMqtt() {
 
 }
 
-void MqttManager::loop() {
+void CMqttManager::loop() {
     // Automatischer Reconnect alle 5 Sekunden, falls WLAN steht, aber MQTT getrennt wurde
     static unsigned long lastReconnectAttempt = 0;
     if (wifiConnected && !mqttConnected) {
@@ -92,35 +92,35 @@ void MqttManager::loop() {
     }
 }
 
-void MqttManager::publish(const char* topic, const char* payload) {
+void CMqttManager::publish(const char* topic, const char* payload) {
     if (mqttConnected) {
         client.publish(topic, 0, false, payload);
     }
 }
 
-void MqttManager::publish(const char* topic, float value) {
+void CMqttManager::publish(const char* topic, float value) {
     char buf[32];
     snprintf(buf, sizeof(buf), "%.1f", value);
     publish(topic, buf);
 }
 
-void MqttManager::publish(const char* topic, int value) {
+void CMqttManager::publish(const char* topic, int value) {
     char buf[32];
     snprintf(buf, sizeof(buf), "%d", value);
     publish(topic, buf);
 }
 
-void MqttManager::handleWifiConnect() {
+void CMqttManager::handleWifiConnect() {
     wifiConnected = true;
     client.connect();
 }
 
-void MqttManager::handleWifiDisconnect() {
+void CMqttManager::handleWifiDisconnect() {
     wifiConnected = false;
     mqttConnected = false;
 }
 
-void MqttManager::handleMqttConnect(bool) {
+void CMqttManager::handleMqttConnect(bool) {
     mqttConnected = true;
     // Alle über subscribe() registrierten Topics (neu) abonnieren
     for (const auto& sub : subscriptions) {
@@ -128,11 +128,11 @@ void MqttManager::handleMqttConnect(bool) {
     }
 }
 
-void MqttManager::handleMqttDisconnect(AsyncMqttClientDisconnectReason) {
+void CMqttManager::handleMqttDisconnect(AsyncMqttClientDisconnectReason) {
     mqttConnected = false;
 }
 
-void MqttManager::subscribe(const char* topic, uint8_t qos) {
+void CMqttManager::subscribe(const char* topic, uint8_t qos) {
     String strTopic(topic);
 
     // Prüfen, ob Topic bereits gespeichert ist (ggf. QoS aktualisieren)
@@ -154,7 +154,7 @@ void MqttManager::subscribe(const char* topic, uint8_t qos) {
     }
 }
 
-void MqttManager::unsubscribe(const char* topic) {
+void CMqttManager::unsubscribe(const char* topic) {
     String strTopic(topic);
     for (auto it = subscriptions.begin(); it != subscriptions.end(); ++it) {
         if (it->topic == strTopic) {
@@ -168,7 +168,7 @@ void MqttManager::unsubscribe(const char* topic) {
     }
 }
 
-void MqttManager::setMessageHandler(std::function<void(const String&, const String&)> handler) {
+void CMqttManager::setMessageHandler(std::function<void(const String&, const String&)> handler) {
     onMessage = handler;
 }
 

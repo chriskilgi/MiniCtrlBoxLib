@@ -6,13 +6,13 @@
 
 namespace nspMiniCtrlBox {
 
-class MqttManager {
+class CMqttManager {
 public:
     // Standard-Konstruktor (Konfiguration danach über Setter)
-    MqttManager() = default;
+    CMqttManager() = default;
 
     // Optionaler Komfort-Konstruktor
-    MqttManager(const char* ssid, const char* password, const char* host, uint16_t port = 1883);
+    CMqttManager(const char* ssid, const char* password, const char* host, uint16_t port = 1883);
 
     // Konfigurations-Methoden
     void setWifiCredentials(const char* ssid, const char* password);
