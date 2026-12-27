@@ -15,12 +15,22 @@ void MqttManager::setBroker(const char* host, uint16_t port) {
     brokerPort = port;
 }
 
+void MqttManager::setTxPower(wifi_power_t power) {
+    txPower = power;
+    if (wifiConnected) {
+        WiFi.setTxPower(txPower); // Falls WLAN schon läuft, sofort übernehmen
+    }
+}
+
 void MqttManager::begin() {
     setupWifi();
     setupMqtt();
 }
 
 void MqttManager::setupWifi() {
+    WiFi.mode(WIFI_STA); // Explizit als WLAN-Client starten
+    WiFi.setAutoReconnect(true);
+
     WiFi.onEvent([this](WiFiEvent_t event, WiFiEventInfo_t) {
         if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
             handleWifiConnect();
@@ -31,6 +41,7 @@ void MqttManager::setupWifi() {
     });
 
     WiFi.begin(wifiSsid, wifiPassword);
+    WiFi.setTxPower(txPower); // Muss direkt nach WiFi.begin() aufgerufen werden
 }
 
 void MqttManager::setupMqtt() {
