@@ -167,8 +167,7 @@ void CMqttManager::unsubscribe(const char* topic) {
         client.unsubscribe(topic);
     }
 }
-
-void CMqttManager::setMessageHandler(std::function<void(const String&, const String&)> handler) {
+void CMqttManager::setMessageHandler(void (*handler)(const String&, const String&)) {
     onMessage = handler;
 }
 

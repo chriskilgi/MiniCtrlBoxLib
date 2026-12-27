@@ -29,7 +29,8 @@ public:
 
     void subscribe(const char* topic, uint8_t qos = 0);
     void unsubscribe(const char* topic);
-    void setMessageHandler(std::function<void(const String&, const String&)> handler);
+    void setMessageHandler(void (*handler)(const String&, const String&));
+    //void setMessageHandler(std::function<void(const String&, const String&)> handler);
 
     // Statusabfragen für das Hauptprogramm / Display
     bool isWifiConnected() const { return wifiConnected; }
@@ -55,7 +56,7 @@ private:
     bool mqttConnected = false;
 
     std::vector<TopicSubscription> subscriptions;
-    std::function<void(const String&, const String&)> onMessage;
+    void (*onMessage)(const String&, const String&) = nullptr;
 
     void setupWifi();
     void setupMqtt();
