@@ -2,6 +2,7 @@
 #include <AsyncMqttClient.h>
 #include <WiFi.h>
 #include <functional>
+#include <vector>
 
 namespace nspMiniCtrlBox {
 
@@ -16,7 +17,8 @@ public:
     // Konfigurations-Methoden
     void setWifiCredentials(const char* ssid, const char* password);
     void setBroker(const char* host, uint16_t port = 1883);
-    void setTxPower(wifi_power_t power); // NEU: Sendeleistung konfigurierbar machen
+    void setTxPower(wifi_power_t power); // Sendeleistung konfigurierbar machen
+    void setClientId(const char* clientId); // Optional: überschreibt die automatische ESP32-ID
 
     void begin();
     void loop();
@@ -26,6 +28,7 @@ public:
     void publish(const char* topic, int value);
 
     void subscribe(const char* topic, uint8_t qos = 0);
+    void unsubscribe(const char* topic);
     void setMessageHandler(std::function<void(const String&, const String&)> handler);
 
     // Statusabfragen für das Hauptprogramm / Display
@@ -33,11 +36,17 @@ public:
     bool isMqttConnected() const { return mqttConnected; }
 
 private:
+    struct TopicSubscription {
+        String topic;
+        uint8_t qos;
+    };
+
     AsyncMqttClient client;
 
     const char* wifiSsid = nullptr;
     const char* wifiPassword = nullptr;
     wifi_power_t txPower = WIFI_POWER_8_5dBm; // Standardmäßig auf stabilen C3-SuperMini-Wert gesetzt
+    const char* customClientId = nullptr;
 
     const char* brokerHost = nullptr;
     uint16_t brokerPort = 1883;
@@ -45,6 +54,7 @@ private:
     bool wifiConnected = false;
     bool mqttConnected = false;
 
+    std::vector<TopicSubscription> subscriptions;
     std::function<void(const String&, const String&)> onMessage;
 
     void setupWifi();

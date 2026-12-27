@@ -22,6 +22,10 @@ void MqttManager::setTxPower(wifi_power_t power) {
     }
 }
 
+void MqttManager::setClientId(const char* clientId) {
+    customClientId = clientId;
+}
+
 void MqttManager::begin() {
     setupWifi();
     setupMqtt();
@@ -70,6 +74,11 @@ void MqttManager::setupMqtt() {
     });
 
     client.setServer(brokerHost, brokerPort);
+
+    if (customClientId != nullptr) {
+        client.setClientId(customClientId);
+    }
+
 }
 
 void MqttManager::loop() {
@@ -113,7 +122,10 @@ void MqttManager::handleWifiDisconnect() {
 
 void MqttManager::handleMqttConnect(bool) {
     mqttConnected = true;
-    client.subscribe("MiniCtrlBox/Command/#", 0);
+    // Alle über subscribe() registrierten Topics (neu) abonnieren
+    for (const auto& sub : subscriptions) {
+        client.subscribe(sub.topic.c_str(), sub.qos);
+    }
 }
 
 void MqttManager::handleMqttDisconnect(AsyncMqttClientDisconnectReason) {
@@ -121,8 +133,38 @@ void MqttManager::handleMqttDisconnect(AsyncMqttClientDisconnectReason) {
 }
 
 void MqttManager::subscribe(const char* topic, uint8_t qos) {
+    String strTopic(topic);
+
+    // Prüfen, ob Topic bereits gespeichert ist (ggf. QoS aktualisieren)
+    bool found = false;
+    for (auto& sub : subscriptions) {
+        if (sub.topic == strTopic) {
+            sub.qos = qos;
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        subscriptions.push_back({strTopic, qos});
+    }
+
+    // Falls Verbindung bereits steht, sofort zusätzlich abonnieren
     if (mqttConnected) {
         client.subscribe(topic, qos);
+    }
+}
+
+void MqttManager::unsubscribe(const char* topic) {
+    String strTopic(topic);
+    for (auto it = subscriptions.begin(); it != subscriptions.end(); ++it) {
+        if (it->topic == strTopic) {
+            subscriptions.erase(it);
+            break;
+        }
+    }
+
+    if (mqttConnected) {
+        client.unsubscribe(topic);
     }
 }
 
