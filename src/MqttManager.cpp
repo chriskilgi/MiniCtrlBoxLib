@@ -2,7 +2,18 @@
 
 namespace nspMiniCtrlBox {
 
-MqttManager::MqttManager(MqttContext& c) : ctx(c) {}
+MqttManager::MqttManager(const char* ssid, const char* password, const char* host, uint16_t port)
+    : wifiSsid(ssid), wifiPassword(password), brokerHost(host), brokerPort(port) {}
+
+void MqttManager::setWifiCredentials(const char* ssid, const char* password) {
+    wifiSsid = ssid;
+    wifiPassword = password;
+}
+
+void MqttManager::setBroker(const char* host, uint16_t port) {
+    brokerHost = host;
+    brokerPort = port;
+}
 
 void MqttManager::begin() {
     setupWifi();
@@ -10,7 +21,7 @@ void MqttManager::begin() {
 }
 
 void MqttManager::setupWifi() {
-    WiFi.onEvent([this](WiFiEvent_t event, WiFiEventInfo_t){
+    WiFi.onEvent([this](WiFiEvent_t event, WiFiEventInfo_t) {
         if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
             handleWifiConnect();
         }
@@ -19,23 +30,21 @@ void MqttManager::setupWifi() {
         }
     });
 
-    WiFi.begin(ctx.wifiSsid, ctx.wifiPassword);
+    WiFi.begin(wifiSsid, wifiPassword);
 }
 
 void MqttManager::setupMqtt() {
-    ctx.client.onConnect([this](bool sp){
+    client.onConnect([this](bool sp) {
         handleMqttConnect(sp);
     });
 
-    ctx.client.onDisconnect([this](AsyncMqttClientDisconnectReason reason){
+    client.onDisconnect([this](AsyncMqttClientDisconnectReason reason) {
         handleMqttDisconnect(reason);
     });
 
-    // NEW: Message Callback
-    ctx.client.onMessage([this](char* acTopic, char* acPayload,
-                                AsyncMqttClientMessageProperties,
-                                size_t len, size_t, size_t) {
-
+    client.onMessage([this](char* acTopic, char* acPayload,
+                            AsyncMqttClientMessageProperties,
+                            size_t len, size_t, size_t) {
         String strTopic = String(acTopic);
 
         String strPayLoad;
@@ -44,21 +53,28 @@ void MqttManager::setupMqtt() {
             strPayLoad += acPayload[i];
         }
 
-        if (ctx.onMessage) {
-            ctx.onMessage(strTopic, strPayLoad);
+        if (onMessage) {
+            onMessage(strTopic, strPayLoad);
         }
     });
 
-    ctx.client.setServer(ctx.brokerHost, ctx.brokerPort);
+    client.setServer(brokerHost, brokerPort);
 }
 
 void MqttManager::loop() {
-    // optional reconnect logic
+    // Automatischer Reconnect alle 5 Sekunden, falls WLAN steht, aber MQTT getrennt wurde
+    static unsigned long lastReconnectAttempt = 0;
+    if (wifiConnected && !mqttConnected) {
+        if (millis() - lastReconnectAttempt > 5000) {
+            lastReconnectAttempt = millis();
+            client.connect();
+        }
+    }
 }
 
 void MqttManager::publish(const char* topic, const char* payload) {
-    if (ctx.mqttConnected) {
-        ctx.client.publish(topic, 0, false, payload);
+    if (mqttConnected) {
+        client.publish(topic, 0, false, payload);
     }
 }
 
@@ -75,33 +91,32 @@ void MqttManager::publish(const char* topic, int value) {
 }
 
 void MqttManager::handleWifiConnect() {
-    ctx.wifiConnected = true;
-    ctx.client.connect();
+    wifiConnected = true;
+    client.connect();
 }
 
 void MqttManager::handleWifiDisconnect() {
-    ctx.wifiConnected = false;
+    wifiConnected = false;
+    mqttConnected = false;
 }
 
 void MqttManager::handleMqttConnect(bool) {
-    ctx.mqttConnected = true;
-
-    // NEW: Standard-Subscribe
-    ctx.client.subscribe("MiniCtrlBox/Command/#", 0);
+    mqttConnected = true;
+    client.subscribe("MiniCtrlBox/Command/#", 0);
 }
 
 void MqttManager::handleMqttDisconnect(AsyncMqttClientDisconnectReason) {
-    ctx.mqttConnected = false;
+    mqttConnected = false;
 }
 
-// NEW
-void MqttManager::subscribe(const char* topic) {
-    ctx.client.subscribe(topic, 1);
+void MqttManager::subscribe(const char* topic, uint8_t qos) {
+    if (mqttConnected) {
+        client.subscribe(topic, qos);
+    }
 }
 
-// NEW
 void MqttManager::setMessageHandler(std::function<void(const String&, const String&)> handler) {
-    ctx.onMessage = handler;
+    onMessage = handler;
 }
 
 } // namespace nspMiniCtrlBox

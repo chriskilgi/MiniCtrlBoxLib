@@ -1,10 +1,21 @@
 #pragma once
-#include "MqttContext.h"
+#include <AsyncMqttClient.h>
+#include <WiFi.h>
+#include <functional>
 
 namespace nspMiniCtrlBox {
+
 class MqttManager {
 public:
-    MqttManager(MqttContext& ctx);
+    // Standard-Konstruktor (Konfiguration danach über Setter)
+    MqttManager() = default;
+
+    // Optionaler Komfort-Konstruktor (alles direkt bei der Erzeugung angeben)
+    MqttManager(const char* ssid, const char* password, const char* host, uint16_t port = 1883);
+
+    // Konfigurations-Methoden (ersetzen den direkten Zugriff auf MqttContext)
+    void setWifiCredentials(const char* ssid, const char* password);
+    void setBroker(const char* host, uint16_t port = 1883);
 
     void begin();
     void loop();
@@ -13,12 +24,26 @@ public:
     void publish(const char* topic, float value);
     void publish(const char* topic, int value);
 
-    // NEW
-    void subscribe(const char* topic);
+    void subscribe(const char* topic, uint8_t qos = 0);
     void setMessageHandler(std::function<void(const String&, const String&)> handler);
 
+    // Nützliche Statusabfragen für das Hauptprogramm / Display
+    bool isWifiConnected() const { return wifiConnected; }
+    bool isMqttConnected() const { return mqttConnected; }
+
 private:
-    MqttContext& ctx;
+    AsyncMqttClient client;
+
+    const char* wifiSsid = nullptr;
+    const char* wifiPassword = nullptr;
+
+    const char* brokerHost = nullptr;
+    uint16_t brokerPort = 1883;
+
+    bool wifiConnected = false;
+    bool mqttConnected = false;
+
+    std::function<void(const String&, const String&)> onMessage;
 
     void setupWifi();
     void setupMqtt();
@@ -28,4 +53,5 @@ private:
     void handleMqttConnect(bool sessionPresent);
     void handleMqttDisconnect(AsyncMqttClientDisconnectReason reason);
 };
+
 } // namespace nspMiniCtrlBox
