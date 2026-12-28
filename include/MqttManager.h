@@ -1,69 +1,62 @@
 #pragma once
+#include <Arduino.h>
 #include <AsyncMqttClient.h>
 #include <WiFi.h>
-#include <functional>
 #include <vector>
 
 namespace nspMiniCtrlBox {
 
 class CMqttManager {
 public:
-    // Standard-Konstruktor (Konfiguration danach über Setter)
+    // Standard-Konstruktor
     CMqttManager() = default;
 
     // Optionaler Komfort-Konstruktor
-    CMqttManager(const char* ssid, const char* password, const char* host, uint16_t port = 1883);
+    CMqttManager(const char* pcHost, uint16_t ui16Port = 1883);
 
     // Konfigurations-Methoden
-    void setWifiCredentials(const char* ssid, const char* password);
-    void setBroker(const char* host, uint16_t port = 1883);
-    void setTxPower(wifi_power_t power); // Sendeleistung konfigurierbar machen
-    void setClientId(const char* clientId); // Optional: überschreibt die automatische ESP32-ID
+    void setBroker(const char* pcHost, uint16_t ui16Port = 1883);
+    void setClientId(const char* pcClientId);
+    void setCredentials(const char* pcUser, const char* pcPassword);
+    void setMessageHandler(void (*handler)(const String&, const String&));
 
+    // Steuerung
     void begin();
     void loop();
 
-    void publish(const char* topic, const char* payload);
-    void publish(const char* topic, float value);
-    void publish(const char* topic, int value);
+    // Senden & Empfangen
+    void publish(const char* pcTopic, const char* pcPayload, bool boRetained = false);
+    void publish(const char* pcTopic, float fValue, bool boRetained = false);
+    void publish(const char* pcTopic, int iValue, bool boRetained = false);
 
-    void subscribe(const char* topic, uint8_t qos = 0);
-    void unsubscribe(const char* topic);
-    void setMessageHandler(void (*handler)(const String&, const String&));
-    //void setMessageHandler(std::function<void(const String&, const String&)> handler);
+    void subscribe(const char* pcTopic, uint8_t ui8Qos = 0);
+    void unsubscribe(const char* pcTopic);
 
-    // Statusabfragen für das Hauptprogramm / Display
-    bool isWifiConnected() const { return wifiConnected; }
-    bool isMqttConnected() const { return mqttConnected; }
+    // Statusabfrage
+    bool isConnected() const { return m_boMqttConnected; }
 
 private:
     struct TopicSubscription {
-        String topic;
-        uint8_t qos;
+        String strTopic;
+        uint8_t ui8Qos;
     };
 
-    AsyncMqttClient client;
+    AsyncMqttClient m_client;
 
-    const char* wifiSsid = nullptr;
-    const char* wifiPassword = nullptr;
-    wifi_power_t txPower = WIFI_POWER_8_5dBm; // Standardmäßig auf stabilen C3-SuperMini-Wert gesetzt
-    const char* customClientId = nullptr;
+    const char* m_pcBrokerHost = nullptr;
+    uint16_t m_ui16BrokerPort = 1883;
+    const char* m_pcClientId = nullptr;
+    const char* m_pcUser = nullptr;
+    const char* m_pcPassword = nullptr;
 
-    const char* brokerHost = nullptr;
-    uint16_t brokerPort = 1883;
+    bool m_boStarted = false;
+    bool m_boMqttConnected = false;
+    unsigned long m_ulLastReconnectAttempt = 0;
 
-    bool wifiConnected = false;
-    bool mqttConnected = false;
+    std::vector<TopicSubscription> m_vecSubscriptions;
+    void (*m_pOnMessage)(const String&, const String&) = nullptr;
 
-    std::vector<TopicSubscription> subscriptions;
-    void (*onMessage)(const String&, const String&) = nullptr;
-
-    void setupWifi();
-    void setupMqtt();
-
-    void handleWifiConnect();
-    void handleWifiDisconnect();
-    void handleMqttConnect(bool sessionPresent);
+    void handleMqttConnect(bool boSessionPresent);
     void handleMqttDisconnect(AsyncMqttClientDisconnectReason reason);
 };
 
